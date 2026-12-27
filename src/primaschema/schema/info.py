@@ -109,15 +109,64 @@ class PrimerSchemeDevelopmentStatus(str, Enum):
 
 class PrimerSchemeLicense(str, Enum):
     """
-    License under which the primer scheme is distributed
+    SPDX license identifier under which the primer scheme is distributed
     """
     CC0_1FULL_STOP0 = "CC0-1.0"
+    """
+    Creative Commons Zero v1.0 Universal
+    """
     CC_BY_4FULL_STOP0 = "CC-BY-4.0"
+    """
+    Creative Commons Attribution 4.0 International
+    """
     CC_BY_SA_4FULL_STOP0 = "CC-BY-SA-4.0"
+    """
+    Creative Commons Attribution Share Alike 4.0 International
+    """
     CC_BY_NC_4FULL_STOP0 = "CC-BY-NC-4.0"
+    """
+    Creative Commons Attribution Non Commercial 4.0 International
+    """
     CC_BY_NC_SA_4FULL_STOP0 = "CC-BY-NC-SA-4.0"
+    """
+    Creative Commons Attribution Non Commercial Share Alike 4.0 International
+    """
     CC_BY_ND_4FULL_STOP0 = "CC-BY-ND-4.0"
+    """
+    Creative Commons Attribution No Derivatives 4.0 International
+    """
     CC_BY_NC_ND_4FULL_STOP0 = "CC-BY-NC-ND-4.0"
+    """
+    Creative Commons Attribution Non Commercial No Derivatives 4.0 International
+    """
+    MIT = "MIT"
+    """
+    MIT License
+    """
+    BSD_3_Clause = "BSD-3-Clause"
+    """
+    BSD 3-Clause "New" or "Revised" License
+    """
+    Apache_2FULL_STOP0 = "Apache-2.0"
+    """
+    Apache License 2.0
+    """
+    GPL_3FULL_STOP0_only = "GPL-3.0-only"
+    """
+    GNU General Public License v3.0 only
+    """
+    GPL_3FULL_STOP0_or_later = "GPL-3.0-or-later"
+    """
+    GNU General Public License v3.0 or later
+    """
+    AGPL_3FULL_STOP0_only = "AGPL-3.0-only"
+    """
+    GNU Affero General Public License v3.0 only
+    """
+    AGPL_3FULL_STOP0_or_later = "AGPL-3.0-or-later"
+    """
+    GNU Affero General Public License v3.0 or later
+    """
 
 
 class PrimerSchemeApplication(str, Enum):

@@ -180,6 +180,46 @@ def test_create_range_infos_all_pass_linkml(tmp_path: Path):
             "license": "CC-BY-NC-ND-4.0",
             "target_organism": "primer_scheme_target_organism_name=Dengue virus,primer_scheme_target_organism_ncbi_taxon_id=12637",
         },
+        {
+            "name": "batch-validate-mit",
+            "amplicon_size": "400",
+            "version": "v1.0.0",
+            "status": "VALIDATED",
+            "license": "MIT",
+            "target_organism": "primer_scheme_target_organism_name=SARS-CoV-2,primer_scheme_target_organism_ncbi_taxon_id=2697049",
+        },
+        {
+            "name": "batch-validate-bsd",
+            "amplicon_size": "400",
+            "version": "v1.0.0",
+            "status": "VALIDATED",
+            "license": "BSD-3-Clause",
+            "target_organism": "primer_scheme_target_organism_name=SARS-CoV-2,primer_scheme_target_organism_ncbi_taxon_id=2697049",
+        },
+        {
+            "name": "batch-validate-apache",
+            "amplicon_size": "400",
+            "version": "v1.0.0",
+            "status": "VALIDATED",
+            "license": "Apache-2.0",
+            "target_organism": "primer_scheme_target_organism_name=SARS-CoV-2,primer_scheme_target_organism_ncbi_taxon_id=2697049",
+        },
+        {
+            "name": "batch-validate-gpl",
+            "amplicon_size": "400",
+            "version": "v1.0.0",
+            "status": "VALIDATED",
+            "license": "GPL-3.0-only",
+            "target_organism": "primer_scheme_target_organism_name=SARS-CoV-2,primer_scheme_target_organism_ncbi_taxon_id=2697049",
+        },
+        {
+            "name": "batch-validate-agpl",
+            "amplicon_size": "400",
+            "version": "v1.0.0",
+            "status": "VALIDATED",
+            "license": "AGPL-3.0-or-later",
+            "target_organism": "primer_scheme_target_organism_name=SARS-CoV-2,primer_scheme_target_organism_ncbi_taxon_id=2697049",
+        },
     ]
 
     for case in cases:

@@ -83,6 +83,13 @@ _LicenseLiteral = Literal[
     "CC-BY-NC-SA-4.0",
     "CC-BY-ND-4.0",
     "CC-BY-NC-ND-4.0",
+    "MIT",
+    "BSD-3-Clause",
+    "Apache-2.0",
+    "GPL-3.0-only",
+    "GPL-3.0-or-later",
+    "AGPL-3.0-only",
+    "AGPL-3.0-or-later",
 ]
 
 # Patch PrimerScheme to fix cyclopts issue with string defaults for Enums
@@ -481,15 +488,37 @@ def parse_vendors_pydantic(v: Any) -> Optional[List[PrimerSchemeVendor]]:
     return v
 
 
+_DEPRECATED_SPDX_HINTS: dict[str, str] = {
+    "gpl-3.0": "GPL-3.0-only or GPL-3.0-or-later",
+    "agpl-3.0": "AGPL-3.0-only or AGPL-3.0-or-later",
+}
+
+
 def _normalize_license(v: Any) -> Any:
     """Case-insensitive match against valid SPDX values; pass through PrimerSchemeLicense instances."""
     if isinstance(v, PrimerSchemeLicense):
         return v.value
     if isinstance(v, str):
+        lower = v.lower()
+        if lower in _DEPRECATED_SPDX_HINTS:
+            raise ValueError(
+                f"Deprecated SPDX identifier {v!r}; specify {_DEPRECATED_SPDX_HINTS[lower]}."
+            )
         for member in PrimerSchemeLicense:
-            if v.lower() == member.value.lower():
+            if lower == member.value.lower():
                 return member.value
     return v
+
+
+def _convert_license_cli(type_: Any, tokens: Any) -> str:
+    """Cyclopts converter for case-insensitive SPDX license arguments."""
+    raw = tokens[0].value
+    normalized = _normalize_license(raw)
+    valid = {member.value for member in PrimerSchemeLicense}
+    if normalized not in valid:
+        choices = ", ".join(member.value for member in PrimerSchemeLicense)
+        raise ValueError(f"Invalid license {raw!r}. Valid choices: {choices}")
+    return normalized
 
 
 _FIELD_PREFIX = "primer_scheme_"
@@ -970,7 +999,7 @@ def update_license(
         _LicenseLiteral,
         Parameter(
             alias="--primer-scheme-license",
-            converter=_normalize_license,
+            converter=_convert_license_cli,
         ),
     ],
 ):
@@ -980,11 +1009,12 @@ def update_license(
         f"{ps.primer_scheme_name}/{ps.amplicon_size}/{ps.primer_scheme_version}"
     )
     previous = ps.primer_scheme_license
+    normalized = _normalize_license(license)
     logger.debug(f"Loaded scheme {scheme_label} from {info_path}")
-    logger.debug(f"Updating license: {previous} -> {license}")
-    ps.primer_scheme_license = license
+    logger.debug(f"Updating license: {previous} -> {normalized}")
+    ps.primer_scheme_license = normalized
     _save_and_rebuild_readme(info_path, ps)
-    logger.info(f"Updated license for {scheme_label}: {previous} -> {license}")
+    logger.info(f"Updated license for {scheme_label}: {previous} -> {normalized}")
 
 
 @modify_app.command

@@ -2,14 +2,18 @@ import shutil
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 from primaschema.cli import (
     add_contributor,
     add_target_organism,
     add_vendor,
+    app,
     remove_contributor,
     remove_target_organism,
     update_date_added,
     update_date_created,
+    update_license,
 )
 from primaschema.schema.info import (
     PrimerSchemeContributor,
@@ -112,3 +116,49 @@ def test_update_date_added_persists(tmp_path):
     update_date_added(info_path, date(2024, 3, 1))
     ps = PrimerScheme.model_validate_json(info_path.read_text())
     assert ps.primer_scheme_submission_date == date(2024, 3, 1)
+
+
+def test_update_license_persists_and_updates_readme(tmp_path):
+    """update_license writes the new SPDX license to info.json and updates README.md."""
+    info_path = _copy_scheme(tmp_path, FIXTURE) / "info.json"
+    update_license(info_path, "Apache-2.0")
+    ps = PrimerScheme.model_validate_json(info_path.read_text())
+    assert ps.primer_scheme_license == "Apache-2.0"
+    readme = (info_path.parent / "README.md").read_text()
+    assert "https://spdx.org/licenses/Apache-2.0.html" in readme
+
+
+@pytest.mark.parametrize(
+    "cli_value,expected",
+    [
+        ("MIT", "MIT"),
+        ("bsd-3-clause", "BSD-3-Clause"),
+        ("APACHE-2.0", "Apache-2.0"),
+        ("gpl-3.0-only", "GPL-3.0-only"),
+        ("AGPL-3.0-or-later", "AGPL-3.0-or-later"),
+    ],
+)
+def test_update_license_cli_case_insensitive(tmp_path, cli_value, expected):
+    """`primaschema modify update-license` works via Cyclopts with mixed-case SPDX inputs."""
+    info_path = _copy_scheme(tmp_path, FIXTURE) / "info.json"
+    app(
+        ["modify", "update-license", str(info_path), cli_value],
+        exit_on_error=False,
+        print_error=False,
+        result_action="return_value",
+    )
+    ps = PrimerScheme.model_validate_json(info_path.read_text())
+    assert ps.primer_scheme_license == expected
+    readme = (info_path.parent / "README.md").read_text()
+    assert f"https://spdx.org/licenses/{expected}.html" in readme
+
+
+def test_update_license_cli_rejects_deprecated_gnu_id(tmp_path):
+    """`primaschema modify update-license` rejects bare GPL-3.0 with an explicit hint."""
+    info_path = _copy_scheme(tmp_path, FIXTURE) / "info.json"
+    with pytest.raises(Exception, match="GPL-3.0-only or GPL-3.0-or-later"):
+        app(
+            ["modify", "update-license", str(info_path), "GPL-3.0"],
+            exit_on_error=False,
+            print_error=False,
+        )

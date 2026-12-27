@@ -10,6 +10,7 @@ prefixes:
   GENEPIO: http://purl.obolibrary.org/obo/GENEPIO_
   IAO: "http://purl.obolibrary.org/obo/IAO_"
   EDAM: "http://edamontology.org/data_"
+  spdx: https://spdx.org/licenses/
 default_curi_maps:
   - semweb_context
 imports:
@@ -315,15 +316,50 @@ enums:
         description: "A primer scheme that has been removed or retracted so that it is no longer available."
         meaning: GENEPIO:0102326
   PrimerSchemeLicense:
-    description: "License under which the primer scheme is distributed"
+    description: "SPDX license identifier under which the primer scheme is distributed"
     permissible_values:
       CC0-1.0:
+        description: "Creative Commons Zero v1.0 Universal"
+        meaning: spdx:CC0-1.0
       CC-BY-4.0:
+        description: "Creative Commons Attribution 4.0 International"
+        meaning: spdx:CC-BY-4.0
       CC-BY-SA-4.0:
+        description: "Creative Commons Attribution Share Alike 4.0 International"
+        meaning: spdx:CC-BY-SA-4.0
       CC-BY-NC-4.0:
+        description: "Creative Commons Attribution Non Commercial 4.0 International"
+        meaning: spdx:CC-BY-NC-4.0
       CC-BY-NC-SA-4.0:
+        description: "Creative Commons Attribution Non Commercial Share Alike 4.0 International"
+        meaning: spdx:CC-BY-NC-SA-4.0
       CC-BY-ND-4.0:
+        description: "Creative Commons Attribution No Derivatives 4.0 International"
+        meaning: spdx:CC-BY-ND-4.0
       CC-BY-NC-ND-4.0:
+        description: "Creative Commons Attribution Non Commercial No Derivatives 4.0 International"
+        meaning: spdx:CC-BY-NC-ND-4.0
+      MIT:
+        description: "MIT License"
+        meaning: spdx:MIT
+      BSD-3-Clause:
+        description: "BSD 3-Clause \"New\" or \"Revised\" License"
+        meaning: spdx:BSD-3-Clause
+      Apache-2.0:
+        description: "Apache License 2.0"
+        meaning: spdx:Apache-2.0
+      GPL-3.0-only:
+        description: "GNU General Public License v3.0 only"
+        meaning: spdx:GPL-3.0-only
+      GPL-3.0-or-later:
+        description: "GNU General Public License v3.0 or later"
+        meaning: spdx:GPL-3.0-or-later
+      AGPL-3.0-only:
+        description: "GNU Affero General Public License v3.0 only"
+        meaning: spdx:AGPL-3.0-only
+      AGPL-3.0-or-later:
+        description: "GNU Affero General Public License v3.0 or later"
+        meaning: spdx:AGPL-3.0-or-later
   PrimerSchemeApplication:
     description: "The application the primer scheme was intended for."
     permissible_values:
