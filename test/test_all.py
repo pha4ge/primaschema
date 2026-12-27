@@ -486,6 +486,60 @@ def test_readme_license_footer_written(tmp_path, license, url_fragment):
     assert url_fragment in readme
 
 
+def test_cli_create_copies_optional_license_file(tmp_path: Path):
+    """`create --license-file` copies an upstream LICENSE verbatim and stays valid across rebuild."""
+    from primaschema.cli import _rebuild_one, app
+
+    upstream_license = tmp_path / "UPSTREAM_LICENSE"
+    license_text = "MIT License\n\nCopyright (c) 2026 Example Lab\n"
+    upstream_license.write_text(license_text)
+    schemes_root = tmp_path / "schemes"
+    schemes_root.mkdir()
+
+    app(
+        [
+            "create",
+            "--name",
+            "mit-scheme",
+            "--amplicon-size",
+            "400",
+            "--version",
+            "v1.0.0",
+            "--development-status",
+            "DRAFT",
+            "--license",
+            "mit",
+            "--contributor",
+            "Example Lab",
+            "--target-organism",
+            "SARS-CoV-2",
+            "--bed-path",
+            str(data_dir / "dev-scheme/primer.bed"),
+            "--reference-path",
+            str(data_dir / "dev-scheme/reference.fasta"),
+            "--primer-schemes-path",
+            str(schemes_root),
+            "--license-file",
+            str(upstream_license),
+        ],
+        exit_on_error=False,
+        print_error=False,
+        result_action="return_value",
+    )
+
+    scheme_dir = schemes_root / "mit-scheme" / "400" / "v1.0.0"
+    assert (scheme_dir / "LICENSE").read_text() == license_text
+    assert (
+        "https://spdx.org/licenses/MIT.html" in (scheme_dir / "README.md").read_text()
+    )
+    validate_module.validate(
+        scheme_dir / "info.json", additional_linkml=True, strict=True
+    )
+
+    _rebuild_one(scheme_dir / "info.json")
+    assert (scheme_dir / "LICENSE").read_text() == license_text
+
+
 def test_readme_no_footer_when_no_license(tmp_path):
     """generate_readme omits the license footer section when license is None."""
     from primaschema.cli import generate_readme

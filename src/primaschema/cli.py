@@ -25,6 +25,7 @@ from rich.traceback import install as install_rich_traceback
 from primaschema import (
     DEFAULT_INDEX_URL,
     INDEX_FILE_NAME,
+    LICENSE_FILE_NAME,
     METADATA_FILE_NAME,
     PRIMER_FILE_NAME,
     README_FILE_NAME,
@@ -698,6 +699,13 @@ def create(
             help="The generator used to create the scheme (e.g. primalscheme:3.0.3)",
         ),
     ] = None,
+    license_file: Annotated[
+        Optional[pathlib.Path],
+        Parameter(
+            validator=validators.Path(exists=True, file_okay=True, dir_okay=False),
+            help="Optional path to an upstream LICENSE file to copy verbatim into the scheme directory as LICENSE",
+        ),
+    ] = None,
 ):
     """Create a new primer scheme definition"""
     # Parse generator if provided
@@ -767,6 +775,11 @@ def create(
 
         # Write info.json to tmp
         _save_and_rebuild_readme(tmp_version_level / METADATA_FILE_NAME, ps, True)
+        if license_file is not None:
+            shutil.copy2(license_file, tmp_version_level / LICENSE_FILE_NAME)
+            logger.debug(
+                f"Copied license file {license_file} -> {tmp_version_level / LICENSE_FILE_NAME}"
+            )
         # if all valid copy the tmp_version_level to output_dir
         shutil.copytree(tmp_version_level, output_dir)
         logger.debug(f"Copied tmp dir -> {output_dir}")
