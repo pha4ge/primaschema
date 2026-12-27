@@ -25,6 +25,7 @@ from rich.traceback import install as install_rich_traceback
 from primaschema import (
     DEFAULT_INDEX_URL,
     INDEX_FILE_NAME,
+    LICENSE_FILE_NAME,
     METADATA_FILE_NAME,
     PRIMER_FILE_NAME,
     README_FILE_NAME,
@@ -83,6 +84,13 @@ _LicenseLiteral = Literal[
     "CC-BY-NC-SA-4.0",
     "CC-BY-ND-4.0",
     "CC-BY-NC-ND-4.0",
+    "MIT",
+    "BSD-3-Clause",
+    "Apache-2.0",
+    "GPL-3.0-only",
+    "GPL-3.0-or-later",
+    "AGPL-3.0-only",
+    "AGPL-3.0-or-later",
 ]
 
 # Patch PrimerScheme to fix cyclopts issue with string defaults for Enums
@@ -481,15 +489,37 @@ def parse_vendors_pydantic(v: Any) -> Optional[List[PrimerSchemeVendor]]:
     return v
 
 
+_DEPRECATED_SPDX_HINTS: dict[str, str] = {
+    "gpl-3.0": "GPL-3.0-only or GPL-3.0-or-later",
+    "agpl-3.0": "AGPL-3.0-only or AGPL-3.0-or-later",
+}
+
+
 def _normalize_license(v: Any) -> Any:
     """Case-insensitive match against valid SPDX values; pass through PrimerSchemeLicense instances."""
     if isinstance(v, PrimerSchemeLicense):
         return v.value
     if isinstance(v, str):
+        lower = v.lower()
+        if lower in _DEPRECATED_SPDX_HINTS:
+            raise ValueError(
+                f"Deprecated SPDX identifier {v!r}; specify {_DEPRECATED_SPDX_HINTS[lower]}."
+            )
         for member in PrimerSchemeLicense:
-            if v.lower() == member.value.lower():
+            if lower == member.value.lower():
                 return member.value
     return v
+
+
+def _convert_license_cli(type_: Any, tokens: Any) -> str:
+    """Cyclopts converter for case-insensitive SPDX license arguments."""
+    raw = tokens[0].value
+    normalized = _normalize_license(raw)
+    valid = {member.value for member in PrimerSchemeLicense}
+    if normalized not in valid:
+        choices = ", ".join(member.value for member in PrimerSchemeLicense)
+        raise ValueError(f"Invalid license {raw!r}. Valid choices: {choices}")
+    return normalized
 
 
 _FIELD_PREFIX = "primer_scheme_"
@@ -669,6 +699,13 @@ def create(
             help="The generator used to create the scheme (e.g. primalscheme:3.0.3)",
         ),
     ] = None,
+    license_file: Annotated[
+        Optional[pathlib.Path],
+        Parameter(
+            validator=validators.Path(exists=True, file_okay=True, dir_okay=False),
+            help="Optional path to an upstream LICENSE file to copy verbatim into the scheme directory as LICENSE",
+        ),
+    ] = None,
 ):
     """Create a new primer scheme definition"""
     # Parse generator if provided
@@ -738,6 +775,11 @@ def create(
 
         # Write info.json to tmp
         _save_and_rebuild_readme(tmp_version_level / METADATA_FILE_NAME, ps, True)
+        if license_file is not None:
+            shutil.copy2(license_file, tmp_version_level / LICENSE_FILE_NAME)
+            logger.debug(
+                f"Copied license file {license_file} -> {tmp_version_level / LICENSE_FILE_NAME}"
+            )
         # if all valid copy the tmp_version_level to output_dir
         shutil.copytree(tmp_version_level, output_dir)
         logger.debug(f"Copied tmp dir -> {output_dir}")
@@ -970,7 +1012,7 @@ def update_license(
         _LicenseLiteral,
         Parameter(
             alias="--primer-scheme-license",
-            converter=_normalize_license,
+            converter=_convert_license_cli,
         ),
     ],
 ):
@@ -980,11 +1022,12 @@ def update_license(
         f"{ps.primer_scheme_name}/{ps.amplicon_size}/{ps.primer_scheme_version}"
     )
     previous = ps.primer_scheme_license
+    normalized = _normalize_license(license)
     logger.debug(f"Loaded scheme {scheme_label} from {info_path}")
-    logger.debug(f"Updating license: {previous} -> {license}")
-    ps.primer_scheme_license = license
+    logger.debug(f"Updating license: {previous} -> {normalized}")
+    ps.primer_scheme_license = normalized
     _save_and_rebuild_readme(info_path, ps)
-    logger.info(f"Updated license for {scheme_label}: {previous} -> {license}")
+    logger.info(f"Updated license for {scheme_label}: {previous} -> {normalized}")
 
 
 @modify_app.command

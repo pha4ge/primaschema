@@ -266,6 +266,13 @@ def _minimal_scheme(**kwargs) -> PrimerScheme:
         "CC-BY-NC-SA-4.0",
         "CC-BY-ND-4.0",
         "CC-BY-NC-ND-4.0",
+        "MIT",
+        "BSD-3-Clause",
+        "Apache-2.0",
+        "GPL-3.0-only",
+        "GPL-3.0-or-later",
+        "AGPL-3.0-only",
+        "AGPL-3.0-or-later",
     ],
 )
 def test_scheme_license_all_values_accessible(spdx):
@@ -273,6 +280,54 @@ def test_scheme_license_all_values_accessible(spdx):
     from primaschema.schema.info import PrimerSchemeLicense
 
     assert PrimerSchemeLicense(spdx).value == spdx
+
+
+def test_license_literal_matches_enum():
+    """CLI _LicenseLiteral stays in lockstep with PrimerSchemeLicense."""
+    from typing import get_args
+
+    from primaschema.cli import _LicenseLiteral
+    from primaschema.schema.info import PrimerSchemeLicense
+
+    assert set(get_args(_LicenseLiteral)) == {m.value for m in PrimerSchemeLicense}
+
+
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        ("mit", "MIT"),
+        ("bsd-3-clause", "BSD-3-Clause"),
+        ("BSD-3-CLAUSE", "BSD-3-Clause"),
+        ("apache-2.0", "Apache-2.0"),
+        ("APACHE-2.0", "Apache-2.0"),
+        ("gpl-3.0-only", "GPL-3.0-only"),
+        ("GPL-3.0-OR-LATER", "GPL-3.0-or-later"),
+        ("agpl-3.0-only", "AGPL-3.0-only"),
+        ("AGPL-3.0-OR-LATER", "AGPL-3.0-or-later"),
+    ],
+)
+def test_normalize_license_case_insensitive(raw, expected):
+    """_normalize_license canonicalises mixed-case and lowercase SPDX inputs."""
+    from primaschema.cli import _normalize_license
+
+    assert _normalize_license(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "deprecated,expected_hint",
+    [
+        ("GPL-3.0", "GPL-3.0-only or GPL-3.0-or-later"),
+        ("gpl-3.0", "GPL-3.0-only or GPL-3.0-or-later"),
+        ("AGPL-3.0", "AGPL-3.0-only or AGPL-3.0-or-later"),
+        ("agpl-3.0", "AGPL-3.0-only or AGPL-3.0-or-later"),
+    ],
+)
+def test_normalize_license_deprecated_spdx_raises_with_hint(deprecated, expected_hint):
+    """Bare deprecated GNU identifiers fail loudly with guidance to -only / -or-later."""
+    from primaschema.cli import _normalize_license
+
+    with pytest.raises(ValueError, match=expected_hint):
+        _normalize_license(deprecated)
 
 
 def test_license_footers_covers_all_licenses():
@@ -294,14 +349,24 @@ def test_license_footers_covers_all_licenses():
         ("CC-BY-NC-SA-4.0", "licenses/by-nc-sa/4.0"),
         ("CC-BY-ND-4.0", "licenses/by-nd/4.0"),
         ("CC-BY-NC-ND-4.0", "licenses/by-nc-nd/4.0"),
+        ("MIT", "https://spdx.org/licenses/MIT.html"),
+        ("BSD-3-Clause", "https://spdx.org/licenses/BSD-3-Clause.html"),
+        ("Apache-2.0", "https://spdx.org/licenses/Apache-2.0.html"),
+        ("GPL-3.0-only", "https://spdx.org/licenses/GPL-3.0-only.html"),
+        ("GPL-3.0-or-later", "https://spdx.org/licenses/GPL-3.0-or-later.html"),
+        ("AGPL-3.0-only", "https://spdx.org/licenses/AGPL-3.0-only.html"),
+        ("AGPL-3.0-or-later", "https://spdx.org/licenses/AGPL-3.0-or-later.html"),
     ],
 )
 def test_license_footer_contains_url(license, url_fragment):
-    """Each license footer contains the canonical CC URL for that license."""
+    """Each license footer contains the canonical URL for that license."""
     from primaschema.license_footers import LICENSE_FOOTERS
     from primaschema.schema.info import PrimerSchemeLicense
 
-    assert url_fragment in LICENSE_FOOTERS[PrimerSchemeLicense(license)]
+    footer = LICENSE_FOOTERS[PrimerSchemeLicense(license)]
+    assert url_fragment in footer
+    if not license.startswith("CC"):
+        assert "![" not in footer
 
 
 # ---------------------------------------------------------------------------
@@ -397,10 +462,17 @@ def test_cli_scheme_date_added_defaults_to_today():
         ("CC-BY-NC-SA-4.0", "licenses/by-nc-sa/4.0"),
         ("CC-BY-ND-4.0", "licenses/by-nd/4.0"),
         ("CC-BY-NC-ND-4.0", "licenses/by-nc-nd/4.0"),
+        ("MIT", "https://spdx.org/licenses/MIT.html"),
+        ("BSD-3-Clause", "https://spdx.org/licenses/BSD-3-Clause.html"),
+        ("Apache-2.0", "https://spdx.org/licenses/Apache-2.0.html"),
+        ("GPL-3.0-only", "https://spdx.org/licenses/GPL-3.0-only.html"),
+        ("GPL-3.0-or-later", "https://spdx.org/licenses/GPL-3.0-or-later.html"),
+        ("AGPL-3.0-only", "https://spdx.org/licenses/AGPL-3.0-only.html"),
+        ("AGPL-3.0-or-later", "https://spdx.org/licenses/AGPL-3.0-or-later.html"),
     ],
 )
 def test_readme_license_footer_written(tmp_path, license, url_fragment):
-    """generate_readme writes the correct license footer for each CC license."""
+    """generate_readme writes the correct license footer for each supported license."""
     from primaschema.cli import generate_readme
     from primaschema.schema.info import PrimerSchemeLicense
 
@@ -412,6 +484,60 @@ def test_readme_license_footer_written(tmp_path, license, url_fragment):
         in readme
     )
     assert url_fragment in readme
+
+
+def test_cli_create_copies_optional_license_file(tmp_path: Path):
+    """`create --license-file` copies an upstream LICENSE verbatim and stays valid across rebuild."""
+    from primaschema.cli import _rebuild_one, app
+
+    upstream_license = tmp_path / "UPSTREAM_LICENSE"
+    license_text = "MIT License\n\nCopyright (c) 2026 Example Lab\n"
+    upstream_license.write_text(license_text)
+    schemes_root = tmp_path / "schemes"
+    schemes_root.mkdir()
+
+    app(
+        [
+            "create",
+            "--name",
+            "mit-scheme",
+            "--amplicon-size",
+            "400",
+            "--version",
+            "v1.0.0",
+            "--development-status",
+            "DRAFT",
+            "--license",
+            "mit",
+            "--contributor",
+            "Example Lab",
+            "--target-organism",
+            "SARS-CoV-2",
+            "--bed-path",
+            str(data_dir / "dev-scheme/primer.bed"),
+            "--reference-path",
+            str(data_dir / "dev-scheme/reference.fasta"),
+            "--primer-schemes-path",
+            str(schemes_root),
+            "--license-file",
+            str(upstream_license),
+        ],
+        exit_on_error=False,
+        print_error=False,
+        result_action="return_value",
+    )
+
+    scheme_dir = schemes_root / "mit-scheme" / "400" / "v1.0.0"
+    assert (scheme_dir / "LICENSE").read_text() == license_text
+    assert (
+        "https://spdx.org/licenses/MIT.html" in (scheme_dir / "README.md").read_text()
+    )
+    validate_module.validate(
+        scheme_dir / "info.json", additional_linkml=True, strict=True
+    )
+
+    _rebuild_one(scheme_dir / "info.json")
+    assert (scheme_dir / "LICENSE").read_text() == license_text
 
 
 def test_readme_no_footer_when_no_license(tmp_path):

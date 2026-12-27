@@ -36,4 +36,25 @@ This work is licensed under a [Creative Commons Attribution-NoDerivatives 4.0 In
 This work is licensed under a [Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License](http://creativecommons.org/licenses/by-nc-nd/4.0/).
 
 ![](https://i.creativecommons.org/l/by-nc-nd/4.0/88x31.png)""",
+    PrimerSchemeLicense.MIT: """\n\n------------------------------------------------------------------------
+
+This work is licensed under the [MIT License](https://spdx.org/licenses/MIT.html).""",
+    PrimerSchemeLicense.BSD_3_Clause: """\n\n------------------------------------------------------------------------
+
+This work is licensed under the [BSD 3-Clause "New" or "Revised" License](https://spdx.org/licenses/BSD-3-Clause.html).""",
+    PrimerSchemeLicense.Apache_2FULL_STOP0: """\n\n------------------------------------------------------------------------
+
+This work is licensed under the [Apache License 2.0](https://spdx.org/licenses/Apache-2.0.html).""",
+    PrimerSchemeLicense.GPL_3FULL_STOP0_only: """\n\n------------------------------------------------------------------------
+
+This work is licensed under the [GNU General Public License v3.0 only](https://spdx.org/licenses/GPL-3.0-only.html).""",
+    PrimerSchemeLicense.GPL_3FULL_STOP0_or_later: """\n\n------------------------------------------------------------------------
+
+This work is licensed under the [GNU General Public License v3.0 or later](https://spdx.org/licenses/GPL-3.0-or-later.html).""",
+    PrimerSchemeLicense.AGPL_3FULL_STOP0_only: """\n\n------------------------------------------------------------------------
+
+This work is licensed under the [GNU Affero General Public License v3.0 only](https://spdx.org/licenses/AGPL-3.0-only.html).""",
+    PrimerSchemeLicense.AGPL_3FULL_STOP0_or_later: """\n\n------------------------------------------------------------------------
+
+This work is licensed under the [GNU Affero General Public License v3.0 or later](https://spdx.org/licenses/AGPL-3.0-or-later.html).""",
 }

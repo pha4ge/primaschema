@@ -58,7 +58,7 @@ class IndexPrimerScheme(BaseModel):
         default=...,
         description="""The organism against which this primer scheme is targeted. Lowercase, e.g. sars-cov-2""",
     )
-    primer_scheme_license: PrimerSchemeLicense = Field(
+    primer_scheme_license: PrimerSchemeLicense | str = Field(
         default=PrimerSchemeLicense.CC_BY_SA_4FULL_STOP0,
         description="""The license under which the primer scheme is distributed""",
     )
@@ -101,6 +101,31 @@ class IndexPrimerScheme(BaseModel):
     def _validate_primer_scheme_name(cls, v: str) -> str:
         if not _PRIMER_SCHEME_NAME_PATTERN.match(v):
             raise ValueError(f"Invalid primer_scheme_name format: {v}")
+        return v
+
+    @field_validator("primer_scheme_license", mode="before")
+    @classmethod
+    def _coerce_or_warn_license(cls, v: Any) -> Any:
+        """Accept known PrimerSchemeLicense values, and warn on unknown strings.
+
+        `PrimerScheme` still enforces the closed enum at authoring/validation
+        and download time; widening the index leaf lets older clients keep
+        loading the shared `index.json` when newer schemes adopt newly added
+        SPDX identifiers.
+        """
+        if isinstance(v, PrimerSchemeLicense):
+            return v
+        if isinstance(v, str):
+            try:
+                return PrimerSchemeLicense(v)
+            except ValueError:
+                if not v.strip():
+                    raise ValueError("primer_scheme_license cannot be empty") from None
+                logger.warning(
+                    f"Unrecognised primer_scheme_license {v!r} in index; "
+                    "accepting for forward compatibility (upgrade primaschema if needed)"
+                )
+                return v
         return v
 
     # New fields

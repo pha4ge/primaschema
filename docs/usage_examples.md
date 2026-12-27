@@ -31,7 +31,11 @@ primaschema create \
 The scheme is written to `./schemes/example-scheme/400/v1.0.0/`.
 
 `--submission-date` defaults to today if omitted, and `--license` defaults to
-`CC-BY-SA-4.0`. `--creation-date` is optional.
+`CC-BY-SA-4.0` (accepting Creative Commons 4.0 / CC0 and standard OSI SPDX
+identifiers: `MIT`, `BSD-3-Clause`, `Apache-2.0`, `GPL-3.0-only`,
+`GPL-3.0-or-later`, `AGPL-3.0-only`, `AGPL-3.0-or-later`). Pass
+`--license-file ./LICENSE` to copy an upstream `LICENSE` file verbatim into the
+created scheme directory. `--creation-date` is optional.
 
 Every flag also accepts its full `--primer-scheme-*` spelling, so `--name` and
 `--primer-scheme-name` are equivalent.
@@ -352,6 +356,14 @@ primaschema modify remove-target-organism \
 primaschema modify update-status \
     ./schemes/example-scheme/400/v1.0.0/info.json \
     VALIDATED
+```
+
+### update-license
+
+```bash
+primaschema modify update-license \
+    ./schemes/example-scheme/400/v1.0.0/info.json \
+    MIT
 ```
 
 ### update-generator

@@ -291,3 +291,51 @@ def test_load_index_validates_keys(tmp_path):
 
     # force downgrades it to a warning and still returns a usable index
     assert get_scheme.load_index(str(index_path), force=True) is not None
+
+
+def test_index_known_osi_license_coerces_to_enum():
+    """Known OSI SPDX strings deserialize to PrimerSchemeLicense members."""
+    from primaschema.schema.info import PrimerSchemeLicense
+
+    ps = _load_scheme()
+    ps.primer_scheme_license = PrimerSchemeLicense.BSD_3_Clause
+    psi = create_index([ps])
+    reloaded = PrimerSchemeIndex.model_validate_json(psi.model_dump_json())
+    entry = reloaded.primerschemes["test"][400]["v2.0.0"]
+    assert entry.primer_scheme_license is PrimerSchemeLicense.BSD_3_Clause
+
+
+def test_index_unknown_future_license_warns_but_loads(tmp_path, caplog):
+    """An unrecognised future SPDX ID in index.json warns instead of breaking load_index."""
+    import json
+
+    from primaschema import get_scheme
+
+    psi = create_index([_load_scheme()])
+    raw = json.loads(psi.model_dump_json())
+    raw["primerschemes"]["test"]["400"]["v2.0.0"]["primer_scheme_license"] = "MPL-2.0"
+
+    index_path = tmp_path / "index.json"
+    index_path.write_text(json.dumps(raw))
+
+    with caplog.at_level("WARNING"):
+        loaded = get_scheme.load_index(str(index_path))
+
+    assert (
+        loaded.primerschemes["test"][400]["v2.0.0"].primer_scheme_license == "MPL-2.0"
+    )
+    assert "Unrecognised primer_scheme_license 'MPL-2.0'" in caplog.text
+
+
+def test_index_rejects_empty_license_string():
+    """Forward-compatibility widening still rejects blank license strings."""
+    import json
+
+    from pydantic import ValidationError
+
+    psi = create_index([_load_scheme()])
+    raw = json.loads(psi.model_dump_json())
+    raw["primerschemes"]["test"]["400"]["v2.0.0"]["primer_scheme_license"] = "   "
+
+    with pytest.raises(ValidationError):
+        PrimerSchemeIndex.model_validate(raw)
